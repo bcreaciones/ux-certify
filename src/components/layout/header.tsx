@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Menu, Bell, Search, ChevronDown, LogOut, Settings, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useShellStore } from '@/stores/shell';
+import { useNotificationsStore } from '@/stores/notifications';
 import { ROLE_LABELS, type Role } from '@/types';
 
 interface HeaderProps {
@@ -20,6 +21,12 @@ export function Header({ fullName, email, role, unreadCount = 0, isOwner = false
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
+
+  // Live unread count from the realtime store; falls back to the server-rendered
+  // prop until the store has been seeded (avoids hydration flash).
+  const storeUnread = useNotificationsStore((s) => s.unreadCount);
+  const storeReady = useNotificationsStore((s) => s.initialized);
+  const liveUnread = storeReady ? storeUnread : unreadCount;
 
   const initials = fullName
     ? fullName.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()
@@ -120,12 +127,12 @@ export function Header({ fullName, email, role, unreadCount = 0, isOwner = false
             aria-label="Notificaciones"
           >
             <Bell size={18} />
-            {unreadCount > 0 && (
+            {liveUnread > 0 && (
               <span
                 className="absolute top-1 right-1 min-w-[16px] h-4 rounded-full flex items-center justify-center border-2 text-[9px] font-bold px-0.5"
                 style={{ background: 'var(--error)', borderColor: 'var(--bg-surface)', color: '#fff' }}
               >
-                {unreadCount > 9 ? '9+' : unreadCount}
+                {liveUnread > 9 ? '9+' : liveUnread}
               </span>
             )}
           </button>

@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
 
   const admin = createAdminClient();
-  const { certificationId, flowId, projectId, message } = await req.json();
+  const { certificationId, flowId, projectId, message, target } = await req.json();
 
   if (!certificationId || !flowId || !projectId) {
     return NextResponse.json({ error: 'Faltan datos requeridos' }, { status: 400 });
@@ -63,15 +63,44 @@ export async function POST(req: NextRequest) {
     .eq('id', user.id)
     .single();
 
-  if (profile?.role === 'owner') {
-    return NextResponse.json({ error: 'El owner no puede solicitar recertificación' }, { status: 403 });
+  const orgId = profile?.organization_id ?? '';
+
+  // ── Direction: design → developers (QA hand-off) ──────────────────────────
+  if (target === 'devs') {
+    // Notify all active collaborators (viewers) in the org
+    const { data: devs } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('organization_id', orgId)
+      .eq('role', 'viewer')
+      .neq('status', 'deactivated');
+
+    const recipients = (devs ?? []).map((d: any) => d.id).filter((id: string) => id !== user.id);
+    if (recipients.length === 0) {
+      return NextResponse.json({ notifications: [], sent: 0 }, { status: 201 });
+    }
+
+    const rows = recipients.map((toId: string) => ({
+      organization_id: orgId,
+      type: 'qa_to_dev',
+      from_user_id: user.id,
+      to_user_id: toId,
+      certification_id: certificationId,
+      flow_id: flowId,
+      project_id: projectId,
+      message: message ?? null,
+    }));
+
+    const { data: notifications, error } = await admin.from('notifications').insert(rows).select();
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ notifications, sent: notifications?.length ?? 0 }, { status: 201 });
   }
 
-  // Find the org owner
+  // ── Direction: developer → owner (recert request) ─────────────────────────
   const { data: ownerProfile } = await admin
     .from('profiles')
     .select('id')
-    .eq('organization_id', profile?.organization_id ?? '')
+    .eq('organization_id', orgId)
     .eq('role', 'owner')
     .single();
 
@@ -82,7 +111,7 @@ export async function POST(req: NextRequest) {
   const { data: notification, error } = await admin
     .from('notifications')
     .insert({
-      organization_id: profile?.organization_id,
+      organization_id: orgId,
       type: 'recert_request',
       from_user_id: user.id,
       to_user_id: ownerProfile.id,

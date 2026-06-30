@@ -127,7 +127,20 @@ export function CertDetailClient({
 
   const handleSendQAtoDev = async () => {
     await flushPendingChanges();
-    await patchCert('in_review');
+    const updated = await patchCert('in_review');
+    if (updated) {
+      // Notify collaborators in real time that a QA is waiting for them
+      fetch('/api/notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          certificationId: cert.id,
+          flowId: cert.flow_id,
+          projectId: (cert as any).project_id ?? projectId,
+          target: 'devs',
+        }),
+      }).catch(() => {});
+    }
     addToast('QA enviado a Desarrollo', 'success');
   };
 

@@ -313,13 +313,13 @@ export default async function DashboardPage() {
       )}
 
       {/* Main content */}
-      <div className="flex flex-col lg:flex-row gap-6">
+      <div className="flex flex-col lg:flex-row gap-6 lg:items-stretch">
         <div className="flex-[3] min-w-0">
           <div
-            className="rounded-[8px] p-5"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
+            className="rounded-[8px] p-5 flex flex-col"
+            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', height: 410 }}
           >
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 flex-shrink-0">
               <p className="mono-label" style={{ color: 'var(--text-secondary)' }}>
                 Certificaciones recientes
               </p>
@@ -331,19 +331,23 @@ export default async function DashboardPage() {
                 Ver todas
               </a>
             </div>
-            <CertList items={recentCerts} />
+            <div className="flex-1 overflow-y-auto -mr-2 pr-2">
+              <CertList items={recentCerts} />
+            </div>
           </div>
         </div>
 
         <div className="flex-[2] min-w-0">
           <div
-            className="rounded-[8px] p-5"
-            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)' }}
+            className="rounded-[8px] p-5 flex flex-col"
+            style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', height: 410 }}
           >
-            <p className="mono-label mb-4" style={{ color: 'var(--text-secondary)' }}>
+            <p className="mono-label mb-4 flex-shrink-0" style={{ color: 'var(--text-secondary)' }}>
               Actividad reciente
             </p>
-            <ActivityFeed items={activity} />
+            <div className="flex-1 overflow-y-auto -mr-2 pr-2">
+              <ActivityFeed items={activity} />
+            </div>
           </div>
         </div>
       </div>

@@ -1,10 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, CheckCheck, RefreshCw } from 'lucide-react';
 import { relativeTime } from '@/lib/time';
 import { useToastStore } from '@/stores/toast';
+import { useNotificationsStore } from '@/stores/notifications';
 import type { Notification } from '@/types/notifications';
 
 interface NotificationsClientProps {
@@ -14,17 +15,28 @@ interface NotificationsClientProps {
 export function NotificationsClient({ notifications: initial }: NotificationsClientProps) {
   const router = useRouter();
   const { addToast } = useToastStore();
+  const decrement = useNotificationsStore((s) => s.decrement);
+  const sync = useNotificationsStore((s) => s.sync);
   const [notifications, setNotifications] = useState<Notification[]>(initial);
+
+  // Re-sync when the server re-renders this page (e.g. a realtime refresh
+  // brought in a newly-arrived notification).
+  useEffect(() => {
+    setNotifications(initial);
+  }, [initial]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const markRead = async (id: string) => {
+    const target = notifications.find((n) => n.id === id);
+    if (target && !target.read) decrement(); // instant bell feedback
     const res = await fetch(`/api/notifications/${id}`, { method: 'PATCH' });
     if (res.ok) setNotifications((prev) => prev.map((n) => n.id === id ? { ...n, read: true } : n));
   };
 
   const markAllRead = async () => {
     const unread = notifications.filter((n) => !n.read);
+    sync(0); // instant bell feedback
     await Promise.all(unread.map((n) => fetch(`/api/notifications/${n.id}`, { method: 'PATCH' })));
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
     addToast('Todas marcadas como leídas', 'success');
