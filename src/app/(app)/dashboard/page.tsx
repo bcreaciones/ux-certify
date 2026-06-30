@@ -1,4 +1,3 @@
-import { Plus, FolderPlus } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
@@ -75,10 +74,54 @@ export default async function DashboardPage() {
         .in('certification_id', certIdList)
     : { count: 0 };
 
-  // Fetch creator profiles for activity names
-  const creatorIds = [...new Set((recentCertsRaw ?? []).map((c: any) => c.created_by).filter(Boolean))];
-  const { data: profilesRaw } = creatorIds.length > 0
-    ? await admin.from('profiles').select('id, full_name').in('id', creatorIds)
+  // ── Activity feed: combine cert lifecycle + fix events (incl. dev actions) ──
+  // Fetch fixes across all org certs. verified_at/verified_by may not exist
+  // pre-migration, so try with audit columns and fall back without them.
+  let fixActivityRows: any[] = [];
+  if (certIdList.length > 0) {
+    const withAudit = await admin
+      .from('fixes')
+      .select('id, title, status, created_at, author_id, verified_at, verified_by, certification_id')
+      .in('certification_id', certIdList)
+      .order('created_at', { ascending: false })
+      .limit(40);
+    if (!withAudit.error) {
+      fixActivityRows = withAudit.data ?? [];
+    } else {
+      const noAudit = await admin
+        .from('fixes')
+        .select('id, title, status, created_at, author_id, certification_id')
+        .in('certification_id', certIdList)
+        .order('created_at', { ascending: false })
+        .limit(40);
+      fixActivityRows = noAudit.data ?? [];
+    }
+  }
+
+  // Cert id → { flow, project } name lookup for ALL org certs (fix events may
+  // reference certs outside the recent-8 window used by CertList)
+  const { data: certNamesRaw } = certIdList.length > 0
+    ? await admin
+        .from('certifications')
+        .select('id, flows(name), projects(name)')
+        .in('id', certIdList)
+    : { data: [] };
+  const certNameMap = new Map<string, { flow: string; project: string }>(
+    (certNamesRaw ?? []).map((c: any) => [c.id, {
+      flow: (c.flows as any)?.name ?? 'un flujo',
+      project: (c.projects as any)?.name ?? '',
+    }])
+  );
+
+  // Gather every actor id we need names for
+  const actorIds = [...new Set([
+    ...(recentCertsRaw ?? []).map((c: any) => c.created_by),
+    ...fixActivityRows.map((f) => f.author_id),
+    ...fixActivityRows.map((f) => f.verified_by),
+  ].filter(Boolean))];
+
+  const { data: profilesRaw } = actorIds.length > 0
+    ? await admin.from('profiles').select('id, full_name').in('id', actorIds)
     : { data: [] };
   const profileMap = new Map<string, string>((profilesRaw ?? []).map((p: any) => [p.id, p.full_name]));
 
@@ -140,27 +183,95 @@ export default async function DashboardPage() {
     },
   ];
 
-  // Activity: generate from recent certs with real creator names
-  const activity: ActivityItem[] = (recentCertsRaw ?? []).slice(0, 5).map((c: any) => {
-    const fullName: string = profileMap.get(c.created_by) ?? 'Alguien';
+  // Activity: build a combined timeline of cert + fix events, newest first
+  const initialsOf = (fullName: string) => {
     const parts = fullName.trim().split(' ');
-    const initials = parts.length >= 2
+    return parts.length >= 2
       ? (parts[0][0] + parts[1][0]).toUpperCase()
       : fullName.slice(0, 2).toUpperCase();
+  };
+  const normFixStatus = (s: string) => s === 'open' ? 'pending' : s === 'resolved' ? 'verified' : s;
+
+  const events: ActivityItem[] = [];
+
+  // Certification lifecycle events
+  for (const c of (recentCertsRaw ?? [])) {
     const flowName: string = (c.flows as any)?.name ?? 'un flujo';
     const projectName: string = (c.projects as any)?.name ?? '';
-    const action = c.status === 'certified'
-      ? `certificó "${flowName}"${projectName ? ` en ${projectName}` : ''}`
-      : `creó una certificación de "${flowName}"${projectName ? ` en ${projectName}` : ''}`;
-    return {
-      id: c.id,
-      actorName: fullName,
-      actorInitials: initials,
-      action,
-      type: c.status === 'certified' ? 'cert_certified' : 'cert_created',
-      timestamp: c.updated_at,
-    };
-  });
+    const ctx = `"${flowName}"${projectName ? ` en ${projectName}` : ''}`;
+
+    // Creation event (always)
+    const creator = profileMap.get(c.created_by) ?? 'Alguien';
+    events.push({
+      id: `cert-created-${c.id}`,
+      actorName: creator,
+      actorInitials: initialsOf(creator),
+      action: `creó una certificación de ${ctx}`,
+      type: 'cert_created',
+      timestamp: c.created_at,
+    });
+
+    // Current-state event (reflects the latest update).
+    // We lack a per-transition audit trail, so attribute by who most likely
+    // triggered each transition: designer/owner (created_by) sends to dev and
+    // certifies; the dev sends QA back to design (awaiting_recert).
+    if (c.status !== 'draft') {
+      const designer = profileMap.get(c.created_by) ?? 'Alguien';
+      let actorName = designer;
+      let action: string | null = null;
+      let type: ActivityItem['type'] = 'cert_created';
+      if (c.status === 'in_review') { action = `envió QA a Desarrollo en ${ctx}`; type = 'cert_sent_dev'; }
+      else if (c.status === 'awaiting_recert') { actorName = 'Desarrollo'; action = `devolvió QA a Diseño para recertificar ${ctx}`; type = 'cert_sent_design'; }
+      else if (c.status === 'certified' || c.status === 'shared') { action = `certificó y cerró ${ctx}`; type = 'cert_certified'; }
+      if (action && c.updated_at !== c.created_at) {
+        events.push({
+          id: `cert-status-${c.id}`,
+          actorName,
+          actorInitials: initialsOf(actorName),
+          action,
+          type,
+          timestamp: c.updated_at,
+        });
+      }
+    }
+  }
+
+  // Fix events (added by designer, marked corrected by dev)
+  for (const f of fixActivityRows) {
+    const ctx = certNameMap.get(f.certification_id);
+    const where = ctx ? ` en "${ctx.flow}"` : '';
+    const fixTitle = f.title?.length > 40 ? f.title.slice(0, 40) + '…' : f.title;
+
+    // Fix added
+    const author = profileMap.get(f.author_id) ?? 'Alguien';
+    events.push({
+      id: `fix-added-${f.id}`,
+      actorName: author,
+      actorInitials: initialsOf(author),
+      action: `agregó el fix "${fixTitle}"${where}`,
+      type: 'fix_added',
+      timestamp: f.created_at,
+    });
+
+    // Fix marked as corrected by dev
+    const st = normFixStatus(f.status);
+    if (f.verified_at && (st === 'verified' || st === 'confirmed')) {
+      const dev = profileMap.get(f.verified_by) ?? 'Desarrollo';
+      events.push({
+        id: `fix-verified-${f.id}`,
+        actorName: dev,
+        actorInitials: initialsOf(dev),
+        action: `marcó como corregido el fix "${fixTitle}"${where}`,
+        type: 'fix_verified',
+        timestamp: f.verified_at,
+      });
+    }
+  }
+
+  // Sort by timestamp desc and take the most recent
+  const activity: ActivityItem[] = events
+    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+    .slice(0, 12);
 
   return (
     <div>
@@ -177,16 +288,6 @@ export default async function DashboardPage() {
             <p className="text-[14px] mt-1" style={{ color: 'var(--text-secondary)' }}>
               Aquí está el resumen de hoy
             </p>
-          </div>
-          <div className="hidden sm:flex items-center gap-2 flex-shrink-0">
-            <a
-              href="/certifications"
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-[6px] text-[14px] font-medium whitespace-nowrap"
-              style={{ background: 'var(--bg-surface)', border: '1px solid var(--border)', color: 'var(--text-primary)' }}
-            >
-              <FolderPlus size={15} />
-              Ver proyectos
-            </a>
           </div>
         </div>
       </div>

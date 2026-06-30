@@ -1,6 +1,14 @@
 export type CertStatus = 'draft' | 'in_review' | 'awaiting_recert' | 'certified' | 'shared';
 
-export type ActivityType = 'fix_added' | 'cert_created' | 'cert_certified' | 'user_invited';
+export type ActivityType =
+  | 'fix_added'
+  | 'fix_verified'
+  | 'fix_confirmed'
+  | 'cert_created'
+  | 'cert_certified'
+  | 'cert_sent_dev'
+  | 'cert_sent_design'
+  | 'user_invited';
 
 export interface KpiData {
   label: string;
