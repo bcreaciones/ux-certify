@@ -23,6 +23,8 @@ interface CertDetailClientProps {
   projectName: string;
   flowBasePath?: string;
   isOwner?: boolean;
+  /** Header height in px — 64 for main app, 56 for review portal */
+  headerHeight?: number;
 }
 
 export function CertDetailClient({
@@ -33,6 +35,7 @@ export function CertDetailClient({
   projectId,
   flowBasePath,
   isOwner = true,
+  headerHeight = 64,
 }: CertDetailClientProps) {
   const backPath = flowBasePath ?? `/certifications/projects/${projectId}/flows/${initialCert.flow_id}`;
   const router = useRouter();
@@ -258,7 +261,7 @@ export function CertDetailClient({
   ];
 
   return (
-    <div className="flex flex-col" style={{ height: 'calc(100vh - 64px)' }}>
+    <div className="flex flex-col" style={{ height: `calc(100vh - ${headerHeight}px)` }}>
 
       {/* ── Certified banner ──────────────────────────────────────── */}
       {isCertified && (
@@ -286,7 +289,7 @@ export function CertDetailClient({
 
       {/* ── Header ───────────────────────────────────────────────── */}
       <div
-        className="flex-shrink-0 px-6 pt-5 pb-4"
+        className="flex-shrink-0 px-4 sm:px-6 pt-4 sm:pt-5 pb-3 sm:pb-4"
         style={{ borderBottom: '1px solid var(--border)' }}
       >
         <button
@@ -299,7 +302,7 @@ export function CertDetailClient({
 
         <div className="flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <h1 className="text-[24px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+            <h1 className="text-[20px] sm:text-[24px] font-bold leading-tight" style={{ color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
               {flowName}
             </h1>
             <div className="flex items-center gap-2 mt-1.5 flex-wrap">
@@ -424,7 +427,7 @@ export function CertDetailClient({
 
       {/* ── Toolbar ───────────────────────────────────────────────── */}
       <div
-        className="flex-shrink-0 flex items-center gap-3 px-6 py-3 flex-wrap"
+        className="flex-shrink-0 flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-2.5 sm:py-3 flex-wrap"
         style={{ borderBottom: '1px solid var(--border)' }}
       >
         {isOwner && !isCertified && (cert.status === 'draft' || cert.status === 'awaiting_recert') && (

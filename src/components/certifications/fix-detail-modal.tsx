@@ -132,10 +132,10 @@ export function FixDetailModal({
         >
           {/* Header */}
           <div
-            className="flex items-center justify-between px-6 py-4 flex-shrink-0"
+            className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 flex-shrink-0 gap-2"
             style={{ borderBottom: '1px solid var(--border)' }}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 flex-wrap min-w-0">
               <div
                 className="w-7 h-7 rounded-full flex items-center justify-center text-[12px] font-bold flex-shrink-0"
                 style={{ background: pinColor, color: '#fff' }}
@@ -233,7 +233,7 @@ export function FixDetailModal({
             )}
 
             {/* Content */}
-            <div className="px-6 py-5">
+            <div className="px-4 sm:px-6 py-4 sm:py-5">
               {editing ? (
                 <div className="flex flex-col gap-3">
                   <div>
@@ -324,7 +324,7 @@ export function FixDetailModal({
             (isOwner && (certStatus === 'draft' || certStatus === 'awaiting_recert'))
           ) && (
             <div
-              className="flex-shrink-0 px-6 py-4 flex items-center gap-2"
+              className="flex-shrink-0 px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-2 flex-wrap"
               style={{ borderTop: '1px solid var(--border)' }}
             >
               {/* Dev: mark fix as done during in_review */}

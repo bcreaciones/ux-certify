@@ -351,9 +351,9 @@ export function TeamClient({ members: initial, currentUserId }: TeamClientProps)
       {filtered.length > 0 && (
         <div className="rounded-[10px]" style={{ border: '1px solid var(--border)' }}>
           {/* Header */}
-          <div className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-4 px-5 py-2.5 rounded-t-[10px]" style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
+          <div className="grid grid-cols-[1fr_auto_auto_auto] md:grid-cols-[1fr_auto_auto_auto_auto] gap-3 md:gap-4 px-4 md:px-5 py-2.5 rounded-t-[10px]" style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)' }}>
             {['Miembro', 'Rol', 'Estado', 'Desde', ''].map((h) => (
-              <span key={h} className="mono-label" style={{ color: 'var(--text-tertiary)' }}>{h}</span>
+              <span key={h} className={`mono-label${h === 'Desde' ? ' hidden md:block' : ''}`} style={{ color: 'var(--text-tertiary)' }}>{h}</span>
             ))}
           </div>
 
@@ -361,7 +361,7 @@ export function TeamClient({ members: initial, currentUserId }: TeamClientProps)
           {filtered.map((member, i) => (
             <div
               key={member.id}
-              className="grid grid-cols-[1fr_auto_auto_auto_auto] gap-4 items-center px-5 py-3.5"
+              className="grid grid-cols-[1fr_auto_auto_auto] md:grid-cols-[1fr_auto_auto_auto_auto] gap-3 md:gap-4 items-center px-4 md:px-5 py-3.5"
               style={{
                 borderBottom: i < filtered.length - 1 ? '1px solid var(--border)' : 'none',
                 borderRadius: i === filtered.length - 1 ? '0 0 10px 10px' : undefined,

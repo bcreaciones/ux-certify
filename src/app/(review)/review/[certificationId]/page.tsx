@@ -33,15 +33,20 @@ export default async function ReviewCertPage({
   ]);
 
   return (
-    <CertDetailClient
-      certification={cert as Certification}
-      initialScreens={(screens ?? []) as CertScreen[]}
-      initialFixes={(fixes ?? []) as Fix[]}
-      flowName={flow?.name ?? 'Flujo'}
-      projectId={cert.project_id}
-      projectName={project?.name ?? 'Proyecto'}
-      flowBasePath="/review"
-      isOwner={false}
-    />
+    // Negative margins cancel the parent main's px-4 sm:px-6 py-8 padding
+    // so CertDetailClient occupies the full viewport width below the 56px header
+    <div className="-mx-4 sm:-mx-6 -my-8">
+      <CertDetailClient
+        certification={cert as Certification}
+        initialScreens={(screens ?? []) as CertScreen[]}
+        initialFixes={(fixes ?? []) as Fix[]}
+        flowName={flow?.name ?? 'Flujo'}
+        projectId={cert.project_id}
+        projectName={project?.name ?? 'Proyecto'}
+        flowBasePath="/review"
+        isOwner={false}
+        headerHeight={56}
+      />
+    </div>
   );
 }

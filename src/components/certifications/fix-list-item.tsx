@@ -64,7 +64,7 @@ export function FixListItem({
 
   return (
     <div
-      className="flex items-center gap-3 px-4 py-3 cursor-pointer transition-colors group mx-4 my-1 rounded-[8px]"
+      className="flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 cursor-pointer transition-colors group mx-2 sm:mx-4 my-1 rounded-[8px]"
       style={{
         background: active ? 'var(--accent-subtle)' : 'var(--bg-surface)',
         border: `1px solid ${active ? 'var(--accent)' : 'var(--border)'}`,

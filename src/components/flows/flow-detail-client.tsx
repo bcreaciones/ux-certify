@@ -182,7 +182,7 @@ export function FlowDetailClient({ flow: initialFlow, initialCertifications = []
         >
           {/* Table header */}
           <div
-            className="grid grid-cols-[1fr_auto_auto_auto] gap-4 px-5 py-2.5"
+            className="grid grid-cols-[1fr_auto_auto_auto] gap-3 sm:gap-4 px-4 sm:px-5 py-2.5"
             style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border)', borderRadius: '10px 10px 0 0' }}
           >
             {['Versiones de Certificaciones', 'Estado', '', ''].map((h, i) => (
@@ -196,7 +196,7 @@ export function FlowDetailClient({ flow: initialFlow, initialCertifications = []
             return (
               <div
                 key={cert.id}
-                className="grid grid-cols-[1fr_auto_auto_auto] gap-4 items-center px-5 py-4 cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
+                className="grid grid-cols-[1fr_auto_auto_auto] gap-3 sm:gap-4 items-center px-4 sm:px-5 py-3.5 sm:py-4 cursor-pointer transition-colors hover:bg-[var(--bg-subtle)]"
                 style={{ borderBottom: i < certifications.length - 1 ? '1px solid var(--border)' : 'none' }}
                 onClick={() => router.push(`${certListBasePath}/certifications/${cert.id}`)}
               >
