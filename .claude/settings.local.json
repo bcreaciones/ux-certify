@@ -13,7 +13,8 @@
       "Bash(cd /c/Users/bcrea/Desktop/'UX CERTIFY'/desarrollo && find . -type f \\\\\\( -name \"*.ts\" -o -name \"*.tsx\" \\\\\\) | grep -E \"\\(api|components|app\\)\" | head -30)",
       "Bash(cd /c/Users/bcrea/Desktop/'UX CERTIFY'/desarrollo && find src/app/api -name \"*.ts\" -type f | sort)",
       "Bash(cp \"/c/Users/bcrea/AppData/Local/Temp/claude/C--Users-bcrea-Desktop-UX-CERTIFY-desarrollo/37c2be9a-b4eb-4c96-97f8-eb739860d605/scratchpad/fix-stuck-cert.mjs\" \"/c/Users/bcrea/Desktop/UX CERTIFY/desarrollo/fix-stuck-cert.mjs\")",
-      "Bash(node fix-stuck-cert.mjs)"
+      "Bash(node fix-stuck-cert.mjs)",
+      "Bash(npx tsc *)"
     ]
   }
 }
