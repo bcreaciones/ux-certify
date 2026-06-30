@@ -1,7 +1,19 @@
 {
   "permissions": {
     "allow": [
-      "Bash(cd \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\" && ls -la)"
+      "Bash(cd \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\" && ls -la)",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\supabase\\\\migrations\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\\\(auth\\)\\\\login\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\\\(auth\\)\\\\signup\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\\\(auth\\)\\\\forgot-password\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\\\(auth\\)\\\\reset-password\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\\\(auth\\)\\\\onboarding\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\dashboard\")",
+      "PowerShell(New-Item -ItemType Directory -Force \"C:\\\\Users\\\\bcrea\\\\Desktop\\\\UX CERTIFY\\\\desarrollo\\\\src\\\\app\\\\\\(app\\)\")",
+      "Bash(cd /c/Users/bcrea/Desktop/'UX CERTIFY'/desarrollo && find . -type f \\\\\\( -name \"*.ts\" -o -name \"*.tsx\" \\\\\\) | grep -E \"\\(api|components|app\\)\" | head -30)",
+      "Bash(cd /c/Users/bcrea/Desktop/'UX CERTIFY'/desarrollo && find src/app/api -name \"*.ts\" -type f | sort)",
+      "Bash(cp \"/c/Users/bcrea/AppData/Local/Temp/claude/C--Users-bcrea-Desktop-UX-CERTIFY-desarrollo/37c2be9a-b4eb-4c96-97f8-eb739860d605/scratchpad/fix-stuck-cert.mjs\" \"/c/Users/bcrea/Desktop/UX CERTIFY/desarrollo/fix-stuck-cert.mjs\")",
+      "Bash(node fix-stuck-cert.mjs)"
     ]
   }
 }
