@@ -28,10 +28,10 @@ export default function ForgotPasswordPage() {
 
   const sendReset = async (email: string) => {
     const supabase = createClient();
-    // Route through /auth/callback so the recovery `code` is exchanged for a
-    // session first; then it forwards to /reset-password to set the new password.
+    // Land directly on /reset-password; that page establishes the recovery
+    // session from the URL (PKCE ?code= or implicit hash) before updating.
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?next=/reset-password`,
+      redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/reset-password`,
     });
     return error;
   };
