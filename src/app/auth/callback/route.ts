@@ -6,6 +6,10 @@ import { cookies } from 'next/headers';
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
+  // Optional post-auth destination (e.g. password reset, cert deep-link).
+  // Only allow same-origin relative paths to avoid open-redirects.
+  const nextParam = searchParams.get('next');
+  const next = nextParam && nextParam.startsWith('/') ? nextParam : null;
 
   if (code) {
     const cookieStore = await cookies();
@@ -33,6 +37,11 @@ export async function GET(request: NextRequest) {
       // Invited users must set their own password before entering
       if (profile?.status === 'invited') {
         return NextResponse.redirect(`${origin}/accept-invite`);
+      }
+
+      // Explicit destination (password reset, deep-link) takes priority
+      if (next) {
+        return NextResponse.redirect(`${origin}${next}`);
       }
 
       // Redirect by role: viewers go to collaborator portal

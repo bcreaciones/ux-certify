@@ -32,9 +32,12 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  // Authenticated → don't let them see login/signup pages again
-  // Exception: /accept-invite needs to be accessible while authenticated (invited users)
-  if (user && isPublic && !pathname.startsWith('/accept-invite')) {
+  // Authenticated → don't let them see login/signup pages again.
+  // Exceptions that must stay reachable while authenticated:
+  //  - /accept-invite: invited users set their password here
+  //  - /reset-password: recovery flow logs the user in, then they set a new one
+  const allowedWhileAuthed = pathname.startsWith('/accept-invite') || pathname.startsWith('/reset-password');
+  if (user && isPublic && !allowedWhileAuthed) {
     return NextResponse.redirect(new URL('/dashboard', request.url));
   }
 
