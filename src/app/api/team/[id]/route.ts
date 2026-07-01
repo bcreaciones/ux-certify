@@ -51,10 +51,24 @@ export async function DELETE(
 
   if (id === user.id) return NextResponse.json({ error: 'No puedes eliminarte a ti mismo' }, { status: 400 });
 
-  // Remove profile from org (set org to null rather than delete to preserve history)
+  // Protect the org owner — removing them would orphan the organization
+  const { data: target } = await admin
+    .from('profiles')
+    .select('role')
+    .eq('id', id)
+    .eq('organization_id', orgId)
+    .single();
+
+  if (!target) return NextResponse.json({ error: 'Miembro no encontrado en tu organización' }, { status: 404 });
+  if (target.role === 'owner') {
+    return NextResponse.json({ error: 'No puedes eliminar al owner de la organización' }, { status: 400 });
+  }
+
+  // Soft-delete: keep the profile + org link so the member can be reactivated
+  // later and no data/history is lost. They're just marked deactivated.
   const { error } = await admin
     .from('profiles')
-    .update({ organization_id: null, status: 'deactivated' })
+    .update({ status: 'deactivated' })
     .eq('id', id)
     .eq('organization_id', orgId);
 

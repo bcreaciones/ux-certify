@@ -18,7 +18,11 @@
       "Bash(node -e \"console.log\\(JSON.stringify\\(require\\('./package.json'\\).scripts,null,2\\)\\)\")",
       "Bash(npm run *)",
       "Bash(gh auth *)",
-      "Bash(command -v vercel)"
+      "Bash(command -v vercel)",
+      "Bash(node inspect.mjs)",
+      "Bash(rm -f inspect.mjs)",
+      "Bash(node repair.mjs)",
+      "Bash(rm -f repair.mjs)"
     ]
   }
 }

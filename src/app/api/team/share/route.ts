@@ -44,39 +44,40 @@ export async function POST(req: NextRequest) {
     if (existingAuthUser) {
       const { data: existingProfile } = await admin
         .from('profiles')
-        .select('organization_id, full_name, status')
+        .select('organization_id, full_name, status, role')
         .eq('id', existingAuthUser.id)
         .single();
 
-      if (existingProfile?.organization_id === orgId) {
-        // Already a member — just mark as shared (no new invite needed)
-        results.push({ email: normalizedEmail, ok: true });
+      if (existingProfile) {
+        if (existingProfile.organization_id === orgId) {
+          // Member of this org — reactivate if needed, otherwise nothing to do
+          if (existingProfile.status === 'deactivated') {
+            await admin
+              .from('profiles')
+              .update({ status: 'active', role: role ?? existingProfile.role })
+              .eq('id', existingAuthUser.id);
+          }
+          results.push({ email: normalizedEmail, ok: true });
+          continue;
+        }
+
+        // Belongs to another organization — don't touch that account
+        results.push({
+          email: normalizedEmail,
+          ok: false,
+          error: 'Ese email ya tiene una cuenta en otra organización',
+        });
         continue;
       }
 
-      // Previously removed — delete auth user and re-invite with deep link
-      const savedName = existingProfile?.full_name ?? normalizedEmail.split('@')[0];
-      await admin.auth.admin.deleteUser(existingAuthUser.id);
-      await admin.from('profiles').delete().eq('id', existingAuthUser.id);
-
-      const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(
-        normalizedEmail,
-        { redirectTo }
-      );
-
-      if (inviteError || !inviteData?.user) {
-        results.push({ email: normalizedEmail, ok: false, error: inviteError?.message ?? 'Error al invitar' });
-        continue;
-      }
-
+      // Orphaned auth user (no profile) — attach to this org directly
       await admin.from('profiles').upsert({
-        id: inviteData.user.id,
-        full_name: savedName,
+        id: existingAuthUser.id,
+        full_name: normalizedEmail.split('@')[0],
         role: role ?? 'viewer',
         organization_id: orgId,
-        status: 'invited',
+        status: 'active',
       }, { onConflict: 'id' });
-
       results.push({ email: normalizedEmail, ok: true });
       continue;
     }

@@ -30,47 +30,48 @@ export async function POST(req: NextRequest) {
     const existingAuthUser = authEmailMap.get(normalizedEmail);
 
     if (existingAuthUser) {
-      // User already has a Supabase account — check their org membership
+      // User already has a Supabase account — check their profile / org membership
       const { data: existingProfile } = await admin
         .from('profiles')
-        .select('organization_id, full_name, status')
+        .select('organization_id, full_name, status, role')
         .eq('id', existingAuthUser.id)
         .single();
 
-      if (existingProfile?.organization_id === orgId) {
-        // Already an active member of this org — skip
-        results.push({ email: normalizedEmail, ok: false, error: 'Ya es miembro de esta organización' });
+      if (existingProfile) {
+        if (existingProfile.organization_id === orgId) {
+          if (existingProfile.status === 'deactivated') {
+            // Was removed from THIS org before — reactivate cleanly (no destruction)
+            await admin
+              .from('profiles')
+              .update({ status: 'active', role: role ?? existingProfile.role })
+              .eq('id', existingAuthUser.id);
+            results.push({ email: normalizedEmail, ok: true });
+          } else {
+            results.push({ email: normalizedEmail, ok: false, error: 'Ya es miembro de esta organización' });
+          }
+          continue;
+        }
+
+        // Belongs to a DIFFERENT organization — never touch another org's account
+        results.push({
+          email: normalizedEmail,
+          ok: false,
+          error: 'Ese email ya tiene una cuenta en otra organización',
+        });
         continue;
       }
 
-      // Previously removed — delete the old auth user so we can re-invite cleanly
-      // (inviteUserByEmail fails if the auth user still exists)
-      const savedName = existingProfile?.full_name ?? normalizedEmail.split('@')[0];
-      await admin.auth.admin.deleteUser(existingAuthUser.id);
-
-      // Also clear the orphaned profile row so upsert on new id doesn't conflict
-      await admin.from('profiles').delete().eq('id', existingAuthUser.id);
-
-      // Now invite as a brand-new user — sends the invite email normally
-      const { data: reInviteData, error: reInviteError } = await admin.auth.admin.inviteUserByEmail(
-        normalizedEmail,
-        { redirectTo: `${appUrl}/accept-invite` }
-      );
-
-      if (reInviteError || !reInviteData?.user) {
-        results.push({ email: normalizedEmail, ok: false, error: reInviteError?.message ?? 'Error al re-invitar' });
-        continue;
-      }
-
+      // Auth user exists but has no profile (orphaned) — attach it to this org.
+      // Can't re-send an invite email for an existing auth user, so we add them
+      // directly; they log in with their existing credentials.
       await admin.from('profiles').upsert({
-        id: reInviteData.user.id,
-        full_name: savedName,
+        id: existingAuthUser.id,
+        full_name: normalizedEmail.split('@')[0],
         role: role ?? 'viewer',
         organization_id: orgId,
-        status: 'invited',
+        status: 'active',
       }, { onConflict: 'id' });
-
-      results.push({ email: normalizedEmail, ok: true });
+      results.push({ email: normalizedEmail, ok: true, error: 'El usuario ya tenía cuenta; se añadió a tu organización' });
       continue;
     }
 
